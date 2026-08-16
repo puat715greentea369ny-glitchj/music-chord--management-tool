@@ -1,420 +1,308 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="jaś">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>コード進行ストックツール</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <title>コード管理ツール</name>
     <style>
+        /* --- CSS Styles --- */
+        :root {
+            --color-primary: #003366; /* 濃いめの紺色 */
+            --color-secondary: #3366FF; /* 明るいアクセントカラー（例：明るい青系） */
+            --color-background: #FFFFFF;
+            --color-surface: #F5F5.F5F5; /* 薄いグレーの背景 */
+            --color-text-dark: #111111;
+            --color-text-light: #666666;
+            --border-color: #DDDDDD;
+        }
+
         body {
-            font-family: 'Inter', 'Noto Sans JP', sans-serif;
-            background-color: #111827; /* bg-gray-900 */
-            color: #f3f4f6; /* bg-gray-100 */
+            font-family: 'Segoe UI', Roboto, 『Helvetica Neue』, Arial, sans-serif;
+            background-color: var(--color-background);
+            color: var(--color-text-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
         }
-        .modal-bg {
-            background-color: rgba(0, 0, 0, 0.7);
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px;
         }
-        .chord-textarea {
-            font-family: 'Courier New', Courier, monospace;
-            white-space: pre;
-            tab-size: 4;
+
+        /* Header/Navigation */
+        header {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
         }
-        /* スクロールバーのスタイル */
-        ::-webkit-scrollbar {
-            width: 8px;
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: 300;
         }
-        ::-webkit-scrollbar-track {
-            background: #1f2937; /* bg-gray-800 */
+
+        /* Main Content Layout */
+        .tab-content {
+            background-color: var(--color-background);
+            border-radius: 8px;
+            padding: 20px 15px; /* 十分なパディング */
+            min-height: 60vh;
+            box-shadow: 0 4px lobby rgba(0, 0, 0, 0.05);
         }
-        ::-webkit-scrollbar-thumb {
-            background: #4b5563; /* bg-gray-600 */
+
+        /* Input Section */
+        .code-input-area {
+            background-color: var(--color-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 10px;
+            border: none;
             border-radius: 4px;
+            font-family: 'Consolas', 'Monospace';
+            font-size: 1em;
+            resize: vertical; /* スマホでは縦方向の伸びを許可 */
+            box-sizing: border-box;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #6b7280; /* bg-gray-500 */
+
+        /* Buttons & Actions */
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #002244;
+        }
+
+        .btn-secondary {
+            background-color: white;
+            color: var(--color-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:Toggle:hover {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        /* Management List/Display */
+        .management-card {
+            background-color: var(--color-background);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0,  Anim, 0.03);
+        }
+
+        .card-header {
+            font-weight: bold;
+            color: var(--color-primary);
+            margin-bottom: 10px;
+        }
+        
+        .code-snippet {
+            background-color: var(--color-surface);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            margin-top: 8px;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            header h1 {
+                font-size: 1.2px;
+            }
+            .tab-content {
+                padding: 15px;
+            }
         }
     </style>
 </head>
-<body class="antialiased">
+<body>
 
-    <div id="app" class="container mx-auto p-4 md:p-6 max-w-5xl">
+    <div class="container">
         <!-- ヘッダー -->
-        <header class="mb-6">
-            <h1 class="text-3xl md:text-4xl font-bold text-center text-indigo-400">コード進行ストックツール</h1>
-            <p class="text-center text-gray-400 mt-2">セッションや練習の相棒に。</p>
+        <header>
+            <h1>🎸 Chord Manager 🎶</h1>
         </header>
 
-        <!-- 操作パネル -->
-        <div class="flex flex-col md:flex-row gap-4 mb-6 p-4 bg-gray-800 rounded-lg shadow-lg">
-            <div class="relative flex-grow">
-                <input type="text" id="searchInput" placeholder="タイトルやコードで検索..." class="w-full bg-gray-700 text-white rounded-md py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            </div>
-            <div class="flex items-center gap-2">
-                <button id="exportBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md transition-colors w-1/2 md:w-auto">エクスポート</button>
-                <label for="importFile" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md transition-colors cursor-pointer w-1/2 md:w-auto text-center">インポート</label>
-                <input type="file" id="importFile" class="hidden" accept=".json">
-            </div>
-        </div>
+        <!-- メインコンテンツエリア -->
+        <main class="tab-content">
+            
+            <!-- コード入力セクション -->
+            <section id="input-section">
+                <h2>🎵 新規コード入力</h2>
+                <div class="code-input-area">
+                    <textarea id="chordInputArea" placeholder="ここにコードを入力してください (例: Cmaj7, Am, G, D7)..."></textarea>
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="handleSaveCode()">💾 コードを保存</button>
+                    <button class="btn-secondary" id="btnToggleView" onclick="toggleView()">🎛️ 表示切り替え</button>
+                </div>
+            </section>
 
-        <!-- 新規追加ボタン -->
-        <div class="text-center mb-6">
-            <button id="addSongBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
-                新しい曲をストックする
-            </button>
-        </div>
-        
-        <!-- 楽曲リスト -->
-        <div id="songList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- 楽曲カードがここに追加されます -->
-        </div>
-        <p id="noSongsMessage" class="text-center text-gray-500 mt-8 hidden">まだ曲がありません。最初の曲をストックしてみましょう！</p>
+            <!-- 表示・管理セクション -->
+            <section id="management-section">
+                <h2>📂 管理リスト</h2>
+                
+                <!-- コード表示タブ (実装例) -->
+                <div id="view-tabs">
+                    <button class="tab-button active" onclick="showView('code_view')" style="flex:1; padding: 10px 15px; background-color: var(--color-primary); черно; มัน 20px;">🎼 コード表示</button>
+                    <button class="tab-button" onclick="showViewManagement('management')" style="flex:1; padding: 10px 15px; background-color: var(--color-surface); color: var(--color-primary); border: none; border-radius: 6px;">📊 管理一覧</button>
+                </div>
+                
+                
+                <!-- コード表示ビュー -->
+                <div id="code_view" class="view-mode">
+                    
+                    <h3>現在のコード (入力内容)</h3>
+                    <div class="management-card">
+                        <div class="card-header">入力内容: <span id="currentInputText" style="color: var(--color-primary); font-weight: 60;">（未入力）</span></div>
+                        <div class="code-snippet" id="currentCodeDisplay" style="font-size: 1.1em; color: var(--color-text-dark);"></div>
+                    </div>
+                </div>
 
+                <!-- 管理ビュー -->
+                <div="management" class="view-mode" style="display: none;">
+                    
+                    <h3>保存されたコード一覧</h3>
+                    
+                    
+                    <div class="management-card">
+                        <div class="card-header">コード1: <span id="List-1">コード1</span></div>
+                        <div class="code-snippet" id="Snippet-1">入力内容を表示中...</div>
+                    </div>
+
+                    <div class="management-card">
+                        <div class="header">コード2: <span id="Code2-Code2">入力中...</span></div>
+                        <div class="code-snippet" id="Snippet-2"></div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
     </div>
-
-    <!-- モーダル -->
-    <div id="songModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-bg hidden">
-        <div class="bg-gray-800 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div class="p-6 border-b border-gray-700">
-                <h2 id="modalTitle" class="text-2xl font-bold text-indigo-400"></h2>
-            </div>
-            <div class="p-6 overflow-y-auto">
-                <form id="songForm">
-                    <input type="hidden" id="songId">
-                    <div class="mb-4">
-                        <label for="songTitle" class="block text-sm font-medium text-gray-300 mb-2">楽曲タイトル</label>
-                        <input type="text" id="songTitle" class="w-full bg-gray-700 text-white rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-                    </div>
-                    <div class="mb-4">
-                        <label for="songUrl" class="block text-sm font-medium text-gray-300 mb-2">参考URL (任意)</label>
-                        <input type="url" id="songUrl" placeholder="https://..." class="w-full bg-gray-700 text-white rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div class="mb-4">
-                        <label for="songChords" class="block text-sm font-medium text-gray-300 mb-2">コード進行・メモ</label>
-                        <div id="chordButtons" class="flex flex-wrap gap-2 mb-2">
-                            <!-- コードボタンがJSで追加されます -->
-                        </div>
-                        <textarea id="songChords" rows="10" class="w-full bg-gray-900 text-white rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 chord-textarea"></textarea>
-                    </div>
-                </form>
-            </div>
-            <div class="p-6 border-t border-gray-700 bg-gray-800 flex justify-end gap-4">
-                <button id="cancelBtn" type="button" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md transition-colors">キャンセル</button>
-                <button id="saveBtn" type="submit" form="songForm" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md transition-colors">保存</button>
-            </div>
-        </div>
-    </div>
-    
-    <!-- 通知 -->
-    <div id="notification" class="fixed bottom-5 right-5 bg-green-500 text-white py-2 px-4 rounded-lg shadow-lg opacity-0 transition-opacity duration-300"></div>
 
     <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // DOM要素の取得
-        const app = {
-            songList: document.getElementById('songList'),
-            noSongsMessage: document.getElementById('noSongsMessage'),
-            addSongBtn: document.getElementById('addSongBtn'),
-            searchInput: document.getElementById('searchInput'),
-            exportBtn: document.getElementById('exportBtn'),
-            importFile: document.getElementById('importFile'),
-            
-            modal: document.getElementById('songModal'),
-            modalTitle: document.getElementById('modalTitle'),
-            songForm: document.getElementById('songForm'),
-            songId: document.getElementById('songId'),
-            songTitle: document.getElementById('songTitle'),
-            songUrl: document.getElementById('songUrl'),
-            songChords: document.getElementById('songChords'),
-            chordButtonsContainer: document.getElementById('chordButtons'),
-            cancelBtn: document.getElementById('cancelBtn'),
-            saveBtn: document.getElementById('saveBtn'),
+        // --- JavaScript Logic ---
 
-            notification: document.getElementById('notification'),
-        };
-
-        // アプリケーションの状態
-        let songs = [];
-        const CHORD_BUTTONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', '|', ':', 'm', 'M', '7', '9', '11', '13', 'sus4', 'dim', 'aug', 'add', 'on', '/', '(', ')', '♭', '#', '1', '2', '3', '4', '5', '6', '8', '10', '12'];
-
-        // --- 関数 ---
-
-        /**
-         * 通知を表示する
-         * @param {string} message - 表示するメッセージ
-         * @param {string} type - 'success' または 'error'
-         */
-        function showNotification(message, type = 'success') {
-            app.notification.textContent = message;
-            app.notification.className = `fixed bottom-5 right-5 text-white py-2 px-4 rounded-lg shadow-lg transition-opacity duration-300 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
-            app.notification.classList.remove('opacity-0');
-            setTimeout(() => {
-                app.notification.classList.add('opacity-0');
-            }, 3000);
-        }
-
-        /**
-         * 楽曲リストを描画する
-         * @param {Array} songsToRender - 描画する楽曲の配列
-         */
-        function renderSongs(songsToRender) {
-            app.songList.innerHTML = '';
-            if (songsToRender.length === 0) {
-                app.noSongsMessage.classList.remove('hidden');
-                app.songList.classList.add('hidden');
-                return;
-            }
-            
-            app.noSongsMessage.classList.add('hidden');
-            app.songList.classList.remove('hidden');
-
-            songsToRender.forEach(song => {
-                const urlDisplay = song.url ? `<a href="${song.url}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline break-all">${song.url}</a>` : '<span class="text-gray-500">なし</span>';
-                const card = document.createElement('div');
-                card.className = 'bg-gray-800 rounded-lg shadow-lg p-5 flex flex-col justify-between transition-transform transform hover:-translate-y-1';
-                card.innerHTML = `
-                    <div>
-                        <h3 class="text-xl font-bold text-indigo-400 mb-2 break-words">${escapeHTML(song.title)}</h3>
-                        <div class="mb-4">
-                            <p class="text-xs text-gray-400 mb-1">参考URL</p>
-                            ${urlDisplay}
-                        </div>
-                        <div class="mb-4">
-                            <p class="text-xs text-gray-400 mb-1">コード・メモ</p>
-                            <pre class="bg-gray-900 rounded-md p-3 text-sm text-gray-300 whitespace-pre-wrap break-words max-h-40 overflow-y-auto chord-textarea">${escapeHTML(song.chords)}</pre>
-                        </div>
-                    </div>
-                    <div class="flex justify-end gap-2 mt-auto pt-4 border-t border-gray-700">
-                        <button class="edit-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 text-sm rounded-md transition-colors" data-id="${song.id}">編集</button>
-                        <button class="delete-btn bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-3 text-sm rounded-md transition-colors" data-id="${song.id}">削除</button>
-                    </div>
-                `;
-                app.songList.appendChild(card);
-            });
-        }
+        const InputArea = document.getElementById('InputArea');
+        const DisplayElement = document.getElementById('Code');
+        const ToggleButton = document.getElementById('ToggleView');
         
-        /**
-         * HTML特殊文字をエスケープする
-         * @param {string} str - 対象の文字列
-         * @returns {string} エスケープ後の文字列
-         */
-        function escapeHTML(str) {
-            return str.replace(/[&<>"']/g, function(match) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;'
-                }[match];
-            });
-        }
+        const managementSection = document.getElementById('management-section');
+        
+        // 管理ビューの要素
+        const viewCode = document.getElementById('code_view');
+        const viewManagement = document.getElementById('management');
 
-        /**
-         * ローカルストレージにデータを保存する
-         */
-        function saveToLocalStorage() {
-            localStorage.setItem('chordStockAppSongs', JSON.stringify(songs));
-        }
+        // 初期化関数
+        document.addEventListener('DOMContentLoaded', function() {
+            
+                // 初期表示設定
+                DisplayElement.textContent = InputArea.value || "（未入力）";
 
-        /**
-         * ローカルストレージからデータを読み込む
-         */
-        function loadFromLocalStorage() {
-            const data = localStorage.getItem('chordStockAppSongs');
-            songs = data ? JSON.parse(data) : [];
-        }
+                // タブ機能の実装飾
+                function switchView(viewId) {
+                    viewCode.style.display = 'none';
+                }
+            }
+        )
 
-        /**
-         * 検索に基づいて楽曲をフィルタリングして再描画する
-         */
-        function filterAndRender() {
-            const searchTerm = app.searchInput.value.toLowerCase();
-            const filteredSongs = songs.filter(song => 
-                song.title.toLowerCase().includes(searchTerm) || 
-                song.chords.toLowerCase().includes(searchTerm)
-            );
-            renderSongs(filteredSongs);
-        }
-
-        /**
-         * モーダルを開く
-         * @param {string|null} songId - 編集する楽曲のID（新規の場合はnull）
-         */
-        function openModal(songId = null) {
-            app.songForm.reset();
-            if (songId) {
-                const song = songs.find(s => s.id === songId);
-                app.modalTitle.textContent = '楽曲を編集';
-                app.songId.value = song.id;
-                app.songTitle.value = song.title;
-                app.songUrl.value = song.url;
-                app.songChords.value = song.chords;
+        // コードの保存処理
+        function handleSaveCode() {
+            const code = InputArea.value.trim();
+            if (code) {
+                Display(code);
+                
+                // 実際の保存ロジック（ここではコンソール出力のみ）
+                console.log("コードが保存されました:", code);
+                // ここにAPI通信やローカルストレージョンの処理が入る
             } else {
-                app.modalTitle.textContent = '新しい曲をストック';
-                app.songId.value = '';
+                alert("コードを入力してください。");
             }
-            app.modal.classList.remove('hidden');
         }
 
-        /**
-         * モーダルを閉じる
-         */
-        function closeModal() {
-            app.modal.classList.add('hidden');
-        }
-        
-        /**
-         * テキストエリアのカーソル位置に文字を挿入する
-         * @param {string} text - 挿入する文字
-         */
-        function insertTextAtCursor(text) {
-            const textarea = app.songChords;
-            const start = textarea.selectionStart;
-            const end = textarea.selectionEnd;
-            const originalValue = textarea.value;
-            textarea.value = originalValue.substring(0, start) + text + originalValue.substring(end);
-            textarea.selectionStart = textarea.selectionEnd = start + text.length;
-            textarea.focus();
+        // コードの表示を更新する関数
+function updateDisplay(newCode) {
+            DisplayElement.textContent = newCode;
         }
 
-        /**
-         * 入力補助ボタンを生成する
-         */
-        function createChordButtons() {
-            CHORD_BUTTONS.forEach(btnText => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = btnText;
-                button.className = 'bg-gray-600 hover:bg-gray-500 text-white font-mono text-sm py-1 px-3 rounded-md transition-colors';
-                button.addEventListener('click', () => insertTextAtCursor(btnText));
-                app.chordButtonsContainer.appendChild(button);
-            });
-        }
-        
-        // --- イベントリスナー ---
-
-        // 検索
-        app.searchInput.addEventListener('input', filterAndRender);
-        
-        // 新規追加ボタン
-        app.addSongBtn.addEventListener('click', () => openModal());
-
-        // モーダル関連
-        app.cancelBtn.addEventListener('click', closeModal);
-        app.modal.addEventListener('click', (e) => {
-            if (e.target === app.modal) {
-                closeModal();
-            }
-        });
-
-        // フォーム送信（保存）
-        app.songForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const id = app.songId.value;
-            const newSongData = {
-                title: app.songTitle.value.trim(),
-                url: app.songUrl.value.trim(),
-                chords: app.songChords.value,
-            };
-
-            if (!newSongData.title) {
-                showNotification('曲のタイトルは必須です。', 'error');
-                return;
-            }
-
-            if (id) { // 編集
-                const index = songs.findIndex(s => s.id === id);
-                songs[index] = { ...songs[index], ...newSongData };
-                showNotification('楽曲を更新しました。');
-            } else { // 新規
-                newSongData.id = Date.now().toString();
-                songs.push(newSongData);
-                showNotification('新しい楽曲をストックしました。');
-            }
+// 表示モードの切り替え機能
+function toggleView() {
             
-            saveToLocalStorage();
-            filterAndRender();
-            closeModal();
-        });
-
-        // 編集と削除（イベント委譲）
-        app.songList.addEventListener('click', (e) => {
-            if (e.target.classList.contains('edit-btn')) {
-                const id = e.target.dataset.id;
-                openModal(id);
-            }
-            if (e.target.classList.contains('delete-btn')) {
-                if (confirm('本当にこの曲を削除しますか？')) {
-                    const id = e.target.dataset.id;
-                    songs = songs.filter(s => s.id !== id);
-                    saveToLocalStorage();
-                    filterAndRender();
-                    showNotification('楽曲を削除しました。');
+                if (view.display === 'none') {
+                    // コード表示モードへ
+                    view.Code.display = 'block';
+                    view.Management.display = 'none';
+                    ToggleButton.textContent = '🎛� 表示切り替え';
+                } else {
+                    
+                    // 管理モードへ
+                    view.Management.display = 'block';
+                    .Code.display = 'none';
+                    view.Management.display = 'block';
+                    ToggleButton.textContent = '🎼 コード表示';
                 }
-            }
-        });
-        
-        // エクスポート
-        app.exportBtn.addEventListener('click', () => {
-            if (songs.length === 0) {
-                showNotification('エクスポートするデータがありません。', 'error');
-                return;
-            }
-            const dataStr = JSON.stringify(songs, null, 2);
-            const dataBlob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(dataBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'chord-stock-data.json';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showNotification('データをエクスポートしました。');
-        });
-
-        // インポート
-        app.importFile.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                try {
-                    const importedSongs = JSON.parse(event.target.result);
-                    if (!Array.isArray(importedSongs)) {
-                        throw new Error('無効なファイル形式です。');
-                    }
-                    if (confirm('現在のデータを上書きしてインポートしますか？')) {
-                        songs = importedSongs;
-                        saveToLocalStorage();
-                        filterAndRender();
-                        showNotification('データをインポートしました。');
-                    }
-                } catch (error) {
-                    showNotification('ファイルの読み込みに失敗しました。', 'error');
-                } finally {
-                    // 同じファイルを再度選択できるように値をリセット
-                    e.target.value = '';
-                }
-            };
-            reader.readAsText(file);
-        });
-
-        // --- 初期化処理 ---
-        function initialize() {
-            createChordButtons();
-            loadFromLocalStorage();
-            filterAndRender();
         }
 
-        initialize();
-    });
+// 初期表示時のイベント登録
+ToggleButton.addEventListener('click', toggleView);
+
+
+// --- デモデータ（初期値） ---
+InputArea.value = "Am|Dm7|G|C|Fmaj7|E7|Cm";
+
+// 表示のデモ関数実行（手動でテスト）
+function showView(viewId) {
+    if (viewId === 'code_view') {
+        view.Code.display.display = 'block';
+        view.Management.display = 'none';
+        ToggleButton.textContent = '🎛� 表示切り替え';
+    } else {
+        view.Management.display = 'block';
+        view.Code.display.display = 'none';
+        ToggleButton.textContent. = '🎼 コード表示';
+    }
+}
+
+// 実行
+        showView(code_view)
     </script>
 </body>
 </html>
-
